@@ -13,7 +13,7 @@ public class UserOrgService : IUserOrgService
         _dapperService = dapperService;
     }
 
-    public async Task<IEnumerable<UserOrgDto>> GetUserOrgsAsync(decimal userId)
+    public async Task<IEnumerable<UserOrgDto>> GetUserOrgsAsync(decimal userId, bool includeInactive = false)
     {
         const string checkSuperAdminSql = @"
             SELECT TOP 1 1
@@ -25,21 +25,23 @@ public class UserOrgService : IUserOrgService
 
         if (isSuperAdmin)
         {
-            // Super Admin has access to all organizations.
-            // Return all organizations from OrgMaster without eagerly creating associations in DB.
+            // Super Admin has access to all active organizations (or all when includeInactive is true).
+            // Return organizations from OrgMaster without eagerly creating associations in DB.
             const string superAdminOrgsSql = @"
                 SELECT 
                     O.OrgId, 
                     O.OrgName, 
                     O.Address, 
                     MAX(UP.ProfileId) AS ProfileId, 
-                    100 AS RoleId
+                    100 AS RoleId,
+                    ISNULL(O.IsActive, 1) AS IsActive
                 FROM OrgMaster O
                 LEFT JOIN UserProfile UP ON O.OrgId = UP.OrgId AND UP.UserId = @UserId
-                GROUP BY O.OrgId, O.OrgName, O.Address
+                WHERE (@IncludeInactive = 1 OR ISNULL(O.IsActive, 1) = 1)
+                GROUP BY O.OrgId, O.OrgName, O.Address, ISNULL(O.IsActive, 1)
                 ORDER BY O.OrgName";
 
-            return await _dapperService.QueryAsync<UserOrgDto>(superAdminOrgsSql, new { UserId = userId });
+            return await _dapperService.QueryAsync<UserOrgDto>(superAdminOrgsSql, new { UserId = userId, IncludeInactive = includeInactive ? 1 : 0 });
         }
 
         const string sql = @"
@@ -48,15 +50,17 @@ public class UserOrgService : IUserOrgService
                 O.OrgName, 
                 O.Address, 
                 MAX(UP.ProfileId) AS ProfileId, 
-                ISNULL(MAX(UPR.RoleId), 2) AS RoleId
+                ISNULL(MAX(UPR.RoleId), 2) AS RoleId,
+                ISNULL(O.IsActive, 1) AS IsActive
             FROM UserProfile UP
             INNER JOIN OrgMaster O ON UP.OrgId = O.OrgId
             LEFT JOIN UserProfileRole UPR ON UP.ProfileId = UPR.UserProfileId
             WHERE UP.UserId = @UserId
-            GROUP BY O.OrgId, O.OrgName, O.Address
+              AND (@IncludeInactive = 1 OR ISNULL(O.IsActive, 1) = 1)
+            GROUP BY O.OrgId, O.OrgName, O.Address, ISNULL(O.IsActive, 1)
             ORDER BY O.OrgName";
 
-        return await _dapperService.QueryAsync<UserOrgDto>(sql, new { UserId = userId });
+        return await _dapperService.QueryAsync<UserOrgDto>(sql, new { UserId = userId, IncludeInactive = includeInactive ? 1 : 0 });
     }
 
     public async Task<object> SaveUserOrgsAsync(decimal userId, List<decimal> orgIds)

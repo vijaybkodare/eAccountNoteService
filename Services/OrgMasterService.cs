@@ -15,7 +15,7 @@ public class OrgMasterService
 
     public async Task<IEnumerable<OrgMaster>> GetRecordsAsync()
     {
-        const string sql = @"SELECT OrgId, OrgName, Address, MonthlyMaintItem, CutOffWeightInTransToken, DefaultBankForBillPay, AllowChargePayment, AllowAdvancePayment
+        const string sql = @"SELECT OrgId, OrgName, Address, MonthlyMaintItem, CutOffWeightInTransToken, DefaultBankForBillPay, AllowChargePayment, AllowAdvancePayment, ISNULL(IsActive, 1) AS IsActive
                                FROM OrgMaster";
 
         var list = await _dapperService.QueryAsync<OrgMaster>(sql);
@@ -24,7 +24,7 @@ public class OrgMasterService
 
     public async Task<OrgMaster?> GetRecordAsync(int orgId)
     {
-        const string sql = @"SELECT OrgId, OrgName, Address, MonthlyMaintItem, CutOffWeightInTransToken, DefaultBankForBillPay, AllowChargePayment, AllowAdvancePayment
+        const string sql = @"SELECT OrgId, OrgName, Address, MonthlyMaintItem, CutOffWeightInTransToken, DefaultBankForBillPay, AllowChargePayment, AllowAdvancePayment, ISNULL(IsActive, 1) AS IsActive
                                FROM OrgMaster
                                WHERE OrgId = @OrgId";
 
@@ -56,6 +56,7 @@ public class OrgMasterService
         var parameters = new DynamicParameters();
         parameters.Add("@OrgName", entity.OrgName);
         parameters.Add("@Address", entity.Address);
+        parameters.Add("@IsActive", entity.IsActive, DbType.Boolean);
         parameters.Add("@RecordId", dbType: DbType.Decimal, direction: ParameterDirection.Output);
 
         await _dapperService.ExecuteStoredProcedureAsync("Proc_Insert_OrgMaster", parameters);
@@ -68,6 +69,7 @@ public class OrgMasterService
         var parameters = new DynamicParameters();
         parameters.Add("OrgName", entity.OrgName);
         parameters.Add("Address", entity.Address);
+        parameters.Add("IsActive", entity.IsActive, DbType.Boolean);
         parameters.Add("RecordId", dbType: DbType.Decimal, direction: ParameterDirection.Output);
 
         await connection.ExecuteAsync("Proc_Insert_OrgMaster", parameters, transaction, commandType: CommandType.StoredProcedure);
@@ -86,6 +88,7 @@ public class OrgMasterService
         parameters.Add("@DefaultBankForBillPay", entity.DefaultBankForBillPay);
         parameters.Add("@AllowChargePayment", entity.AllowChargePayment, DbType.Boolean);
         parameters.Add("@AllowAdvancePayment", entity.AllowAdvancePayment, DbType.Boolean);
+        parameters.Add("@IsActive", entity.IsActive, DbType.Boolean);
 
         await _dapperService.ExecuteStoredProcedureAsync("Proc_Update_OrgMaster", parameters);
     }

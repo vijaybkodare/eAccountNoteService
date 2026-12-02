@@ -24,9 +24,9 @@ public class UserOrgController : ControllerBase
     /// </summary>
     [SkipAuthFilter]
     [HttpGet("getUserOrgs")]
-    public async Task<IActionResult> GetUserOrgs([FromQuery] decimal userId)
+    public async Task<IActionResult> GetUserOrgs([FromQuery] decimal userId, [FromQuery] bool includeInactive = false)
     {
-        var result = await _userOrgService.GetUserOrgsAsync(userId);
+        var result = await _userOrgService.GetUserOrgsAsync(userId, includeInactive);
         return Ok(result);
     }
 

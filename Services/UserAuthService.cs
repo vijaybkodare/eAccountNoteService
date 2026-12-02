@@ -104,6 +104,18 @@ public class UserAuthService
 
         try
         {
+            // Verify organization exists and is active
+            const string checkOrgActiveSql = "SELECT ISNULL(IsActive, 1) FROM OrgMaster WHERE OrgId = @OrgId";
+            var isOrgActive = await _dapperService.QuerySingleOrDefaultAsync<bool?>(checkOrgActiveSql, new { OrgId = orgId });
+            if (isOrgActive == null)
+            {
+                return new ServerResponse { IsSuccess = false, Error = "Selected organization not found." };
+            }
+            if (!isOrgActive.Value)
+            {
+                return new ServerResponse { IsSuccess = false, Error = "Selected organization is inactive." };
+            }
+
             // Check if user is Super Admin
             const string checkSuperAdminSql = @"
                 SELECT TOP 1 1
@@ -152,7 +164,8 @@ public class UserAuthService
                     OM.CutOffWeightInTransToken, 
                     OM.DefaultBankForBillPay AS DefaultBankName,
                     OM.AllowChargePayment,
-                    OM.AllowAdvancePayment
+                    OM.AllowAdvancePayment,
+                    ISNULL(OM.IsActive, 1) AS IsActive
                 FROM UserMaster UM
                 INNER JOIN UserProfile UP ON UM.UserId = UP.UserId
                 INNER JOIN OrgMaster OM ON UP.OrgId = OM.OrgId

@@ -10,4 +10,5 @@ public class OrgMaster
     public string DefaultBankForBillPay { get; set; } = string.Empty;
     public bool AllowChargePayment { get; set; }
     public bool AllowAdvancePayment { get; set; }
+    public bool IsActive { get; set; } = true;
 }

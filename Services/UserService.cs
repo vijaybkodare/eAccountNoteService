@@ -110,7 +110,8 @@ public class UserService
                     {
                         OrgId = entity.OrgId,
                         OrgName = entity.OrgName,
-                        Address = entity.Address
+                        Address = entity.Address,
+                        IsActive = entity.IsActive
                     };
 
                     if (org.OrgId <= 0)

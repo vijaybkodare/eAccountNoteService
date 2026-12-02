@@ -1,4 +1,4 @@
-﻿namespace eAccountNoteService.Models;
+namespace eAccountNoteService.Models;
 
 public class UserOrgDto
 {
@@ -7,6 +7,7 @@ public class UserOrgDto
     public string? Address { get; set; }
     public decimal? ProfileId { get; set; }
     public decimal? RoleId { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public class SaveUserOrgsRequest
