@@ -1,4 +1,4 @@
-﻿[Unit]
+[Unit]
 Description=eAccountNote service Application
 # Ensure networking is available before starting the app
 After=network.target
@@ -7,6 +7,7 @@ After=network.target
 User=www-data
 # The directory where the executable file lives
 WorkingDirectory=/var/www/wcpf.vikani.in/
+Environment=ASPNETCORE_ENVIRONMENT=Production
 
 # [Path to dotnet executable] [Path to application DLL]
 ExecStart=/usr/bin/dotnet /var/www/wcpf.vikani.in/eAccountNoteService.dll

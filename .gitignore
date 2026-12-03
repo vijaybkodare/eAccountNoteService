@@ -27,8 +27,7 @@ packages/
 _ReSharper*/
 *.DotSettings.user
 
-# ASP.NET Core
-appsettings.Development.json
+# ASP.NET Core (keep appsettings.Development.json & appsettings.Production.json tracked; ignore machine-local overrides)
 appsettings.*.local.json
 
 # Static web assets (if generated)

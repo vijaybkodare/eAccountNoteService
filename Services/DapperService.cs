@@ -14,10 +14,12 @@ public class DapperService
     public DapperService(IConfiguration configuration, ILogger<DapperService> logger)
     {
         _logger = logger;
-        string appEnv = configuration["AppSettings:appenv"];
-        string connectionStringKey = $"connString-{appEnv}";
-        _connectionString = configuration.GetConnectionString(connectionStringKey)
-                         ?? throw new ArgumentNullException($"Connection string {connectionStringKey}' not found");
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+        }
+        _connectionString = connectionString;
     }
 
     public async Task<IEnumerable<T>> QueryAsync<T>(string sql, object? parameters = null, CommandType commandType = CommandType.Text)

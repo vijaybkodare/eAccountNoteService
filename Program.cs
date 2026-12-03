@@ -13,8 +13,8 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 
 builder.Host.UseSerilog();
-var appEnv = builder.Configuration["AppSettings:appenv"];
-if (appEnv == "prod")
+
+if (builder.Environment.IsProduction())
 {
     builder.WebHost.UseUrls("http://0.0.0.0:5040");
 }

@@ -298,6 +298,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="wwwroot\Files\" />
   </ItemGroup>
 
