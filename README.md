@@ -17,7 +17,19 @@ The codebase replaces legacy `NV.DBManager` and DataTable logic with async Dappe
 
 - .NET 8 SDK installed
 - SQL Server with the EAccountNote schema and stored procedures
-- `appsettings.json` configured with a valid `ConnectionStrings:DefaultConnection`
+- Environment-specific `ConnectionStrings:DefaultConnection` configured in `appsettings.Development.json` / `appsettings.Production.json`
+
+## Configuration (Environments)
+
+Environment-specific settings are managed via ASP.NET Core `appsettings.{Environment}.json` files — you do **not** need to edit `appsettings.json` when switching between dev and prod.
+
+| Environment | Config File | URL / Port | Database |
+| :--- | :--- | :--- | :--- |
+| **Shared** | `appsettings.json` | — | Shared defaults (Logging, Serilog, CORS, SMS/Email, `RolePermissions`) |
+| **Development** | `appsettings.Development.json` | `http://localhost:5239` (from `launchSettings.json`) | `localhost,1433` / `eAccountNote` |
+| **Production** | `appsettings.Production.json` | `http://0.0.0.0:5040` | `82.112.238.205` / `eAccountNote2` |
+
+`appsettings.Development.json` is automatically excluded from `dotnet publish` (`CopyToPublishDirectory="Never"` in `eAccountNoteService.csproj`).
 
 ## Build
 
@@ -25,19 +37,36 @@ From the project folder:
 
 ```bash
 cd eAccountNoteService
- dotnet build
+dotnet build
 ```
 
 ## Run
 
-From the project folder:
-
+### 1. Development (default locally)
 ```bash
 cd eAccountNoteService
- dotnet run
+dotnet run
 ```
+- Uses `Properties/launchSettings.json` (`ASPNETCORE_ENVIRONMENT=Development`), which automatically loads `appsettings.json` + `appsettings.Development.json`.
+- Runs on `http://localhost:5239` with Swagger enabled.
 
-By default the app runs on Kestrel (HTTPS port is configured in `launchSettings.json`).
+### 2. Production (running locally)
+Pass `--no-launch-profile` so `launchSettings.json` does not force `Development`:
+```bash
+dotnet run --no-launch-profile --environment Production
+```
+- Loads `appsettings.json` + `appsettings.Production.json`.
+- Runs on `http://0.0.0.0:5040`.
+
+### 3. Production (VPS / Published DLL)
+```bash
+# Production is the default when ASPNETCORE_ENVIRONMENT is unset
+dotnet eAccountNoteService.dll
+
+# Or explicitly:
+ASPNETCORE_ENVIRONMENT=Production dotnet eAccountNoteService.dll
+```
+When deployed via `devops/deploy.sh` and run via systemd (`devops/app.service`), `ASPNETCORE_ENVIRONMENT=Production` is used automatically.
 
 ## Authentication
 
