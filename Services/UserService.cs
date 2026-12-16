@@ -8,8 +8,7 @@ namespace eAccountNoteService.Services;
 public class UserService
 {
     private readonly ILogger<UserService> _logger;
-    private readonly EmailSenderService _emailSender;
-    private readonly Fast2SmsSender _smsSender;
+    private readonly NotifyServiceClient _notifyService;
     private readonly DapperService _dapperService;
     private readonly OrgMasterService _orgMasterService;
     private readonly UserProfileService _userProfileService;
@@ -17,16 +16,14 @@ public class UserService
 
     public UserService(
         ILogger<UserService> logger,
-        EmailSenderService emailSender,
-        Fast2SmsSender smsSender,
+        NotifyServiceClient notifyService,
         DapperService dapperService,
         OrgMasterService orgMasterService,
         UserProfileService userProfileService,
         TokenService tokenService)
     {
         _logger = logger;
-        _emailSender = emailSender;
-        _smsSender = smsSender;
+        _notifyService = notifyService;
         _dapperService = dapperService;
         _orgMasterService = orgMasterService;
         _userProfileService = userProfileService;
@@ -153,7 +150,7 @@ public class UserService
                 {
                     var emailSubject = $"Your eAccountNote password is {password}";
                     var emailBody = "eAccountNote";
-                    var sent = _emailSender.SendEmail(entity.EmailId, emailSubject, emailBody);
+                    var sent = await _notifyService.SendEmailAsync(entity.EmailId, emailSubject, emailBody);
                     if (!sent)
                     {
                         throw new Exception("Fail to sent an email.");
@@ -243,7 +240,7 @@ public class UserService
 
                 var emailSubject = $"Your eAccountNote password is {password}";
                 var emailBody = "eAccountNote";
-                var sent = _emailSender.SendEmail(emailId, emailSubject, emailBody);
+                var sent = await _notifyService.SendEmailAsync(emailId, emailSubject, emailBody);
                 if (!sent)
                 {
                     throw new Exception("Fail to sent an email.");
@@ -350,8 +347,8 @@ WHERE UA.UserProfileId = @ProfileId";
         }
 
         var verificationCode = new Random().Next(1000, 9999).ToString();
-        var smsResponse = await _smsSender.SendMsgForMobVerifAsync(mobileNo, verificationCode);
-        if (smsResponse.status_code != 200)
+        var sent = await _notifyService.SendMobileVerificationAsync(mobileNo, verificationCode);
+        if (!sent)
         {
             return new ServerResponse { IsSuccess = false, Error = "Unable to send Verification code." };
         }
@@ -375,8 +372,8 @@ WHERE UA.UserProfileId = @ProfileId";
         }
 
         var otp = new Random().Next(1000, 9999).ToString();
-        var smsResponse = await _smsSender.SendMsgForLoginOTPAsync(mobileNo, otp);
-        if (smsResponse.status_code != 200)
+        var sent = await _notifyService.SendLoginOtpAsync(mobileNo, otp);
+        if (!sent)
         {
             return new ServerResponse { IsSuccess = false, Error = "Unable to send OTP" };
         }
