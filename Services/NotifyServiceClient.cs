@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using eAccountNoteService.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -139,7 +140,28 @@ public class NotifyServiceClient
         });
     }
 
+    public Task<(ServerResponse Response, int StatusCode)> SendDemoRequestAsync(DemoRequest request)
+    {
+        return PostWithResultAsync("/api/email/demo-request", new
+        {
+            name = request.Name,
+            phone = request.Phone,
+            email = request.Email,
+            useCaseType = request.UseCaseType,
+            otherUseCase = request.OtherUseCase,
+            address = request.Address,
+            message = request.Message,
+            source = request.Source
+        });
+    }
+
     private async Task<bool> PostAsync(string path, object payload)
+    {
+        var (result, _) = await PostWithResultAsync(path, payload);
+        return result.IsSuccess;
+    }
+
+    private async Task<(ServerResponse Response, int StatusCode)> PostWithResultAsync(string path, object payload)
     {
         try
         {
@@ -155,37 +177,63 @@ public class NotifyServiceClient
 
             using (response)
             {
+                var statusCode = (int)response.StatusCode;
                 var content = await response.Content.ReadAsStringAsync();
+
+                if (!string.IsNullOrWhiteSpace(content))
+                {
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(content);
+                        var root = doc.RootElement;
+                        if (root.TryGetProperty("IsSuccess", out var isSuccessProp))
+                        {
+                            var isSuccess = isSuccessProp.GetBoolean();
+                            var err = root.TryGetProperty("Error", out var errProp) ? (errProp.GetString() ?? string.Empty) : string.Empty;
+                            object? data = root.TryGetProperty("Data", out var dataProp)
+                                ? JsonSerializer.Deserialize<object>(dataProp.GetRawText())
+                                : null;
+
+                            if (!response.IsSuccessStatusCode || !isSuccess)
+                            {
+                                _logger.LogError("NotifyService {Path} failed (HTTP {StatusCode}): {Error}", path, statusCode, string.IsNullOrEmpty(err) ? content : err);
+                            }
+
+                            return (new ServerResponse
+                            {
+                                IsSuccess = response.IsSuccessStatusCode && isSuccess,
+                                Error = err,
+                                Data = data
+                            }, response.IsSuccessStatusCode ? StatusCodes.Status200OK : statusCode);
+                        }
+                    }
+                    catch (JsonException)
+                    {
+                        // Non-JSON response falls through to status-based handling below.
+                    }
+                }
+
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogError("NotifyService {Path} failed with HTTP {StatusCode}: {Body}", path, (int)response.StatusCode, content);
-                    return false;
-                }
-
-                if (string.IsNullOrWhiteSpace(content))
-                {
-                    return true;
-                }
-
-                using var doc = JsonDocument.Parse(content);
-                if (doc.RootElement.TryGetProperty("IsSuccess", out var isSuccessProp))
-                {
-                    var ok = isSuccessProp.GetBoolean();
-                    if (!ok)
+                    _logger.LogError("NotifyService {Path} failed with HTTP {StatusCode}: {Body}", path, statusCode, content);
+                    return (new ServerResponse
                     {
-                        var err = doc.RootElement.TryGetProperty("Error", out var errProp) ? errProp.GetString() : content;
-                        _logger.LogError("NotifyService {Path} returned IsSuccess=false: {Error}", path, err);
-                    }
-                    return ok;
+                        IsSuccess = false,
+                        Error = "Notification service request failed."
+                    }, statusCode);
                 }
 
-                return true;
+                return (new ServerResponse { IsSuccess = true }, StatusCodes.Status200OK);
             }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error calling NotifyService endpoint {Path}", path);
-            return false;
+            return (new ServerResponse
+            {
+                IsSuccess = false,
+                Error = "Failed to connect to notification service."
+            }, StatusCodes.Status500InternalServerError);
         }
     }
 
